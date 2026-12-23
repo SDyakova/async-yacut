@@ -14,3 +14,4 @@ migrate = Migrate(app, db)
 
 from yacut import models  # noqa
 from yacut import views  # noqa
+from yacut import errorhandlers  # noqa
