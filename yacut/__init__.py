@@ -13,3 +13,4 @@ db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 
 from yacut import models  # noqa
+from yacut import views  # noqa
