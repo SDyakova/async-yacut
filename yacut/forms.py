@@ -1,4 +1,5 @@
 from flask_wtf import FlaskForm
+from flask_wtf.file import MultipleFileField
 from wtforms import StringField, SubmitField
 from wtforms.validators import (
     DataRequired, Length, Optional, Regexp, URL,
@@ -33,3 +34,11 @@ class URLMapForm(FlaskForm):
         ],
     )
     submit = SubmitField('Создать')
+
+
+class FilesForm(FlaskForm):
+    files = MultipleFileField(
+        'Выберите файлы для загрузки',
+        validators=[DataRequired(message='Обязательное поле')],
+    )
+    submit = SubmitField('Загрузить')
