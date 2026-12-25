@@ -1,71 +1,99 @@
-### Как запустить проект Yacut:
+# YaCut
 
-Клонировать репозиторий и перейти в него в командной строке:
+Сервис укорачивания ссылок: превращает длинные URL в короткие,
+а также загружает несколько файлов на Яндекс Диск и выдаёт
+короткие ссылки на их скачивание.
 
-```
-git clone git@github.com:SDyakova/async-yacut.git
-```
+## Возможности
 
-```
-cd async-yacut
-```
+- создание короткой ссылки с автоматически сгенерированным
+  идентификатором (6 случайных символов) или с пользовательским
+  вариантом длиной до 16 символов;
+- переадресация по короткой ссылке на исходный адрес;
+- загрузка нескольких файлов на Яндекс Диск и получение коротких
+  ссылок для их скачивания;
+- веб-интерфейс: главная страница `/` и страница загрузки файлов `/files`;
+- REST API: `POST /api/id/` — создать короткую ссылку,
+  `GET /api/id/<short_id>/` — получить оригинальную ссылку
+  (спецификация — в файле `openapi.yml`).
 
-Cоздать и активировать виртуальное окружение:
+## Стек технологий
 
-```
-python3 -m venv venv
-```
+- Python 3.10
+- Flask 3, Flask-SQLAlchemy, Flask-Migrate, Flask-WTF
+- SQLite
+- aiohttp и asyncio — асинхронные запросы к API Яндекс Диска
+- pytest, flake8
 
-* Если у вас Linux/macOS
+## Запуск проекта
 
-    ```
-    source venv/bin/activate
-    ```
+1. Клонировать репозиторий и перейти в него:
 
-* Если у вас windows
+   ```bash
+   git clone git@github.com:SDyakova/async-yacut.git
+   cd async-yacut
+   ```
 
-    ```
-    source venv/Scripts/activate
-    ```
+2. Создать и активировать виртуальное окружение:
 
-Установить зависимости из файла requirements.txt:
+   ```bash
+   python3 -m venv venv
+   source venv/bin/activate
+   ```
 
-```
-python3 -m pip install --upgrade pip
-```
+   Для Windows: `source venv/Scripts/activate`.
 
-```
-pip install -r requirements.txt
-```
+3. Установить зависимости:
 
-Создать в директории проекта файл `.env` с переменными окружения
-(пример — в файле `.env.example`):
+   ```bash
+   python3 -m pip install --upgrade pip
+   pip install -r requirements.txt
+   ```
 
-```
-FLASK_APP=yacut
-SECRET_KEY=your_secret_key
-DATABASE_URI=sqlite:///db.sqlite3
-DISK_TOKEN=your_yandex_disk_oauth_token
-```
+4. Создать в корне проекта файл `.env` (пример — `.env.example`):
 
-`DISK_TOKEN` — OAuth-токен приложения Яндекс Диска с правами
-`cloud_api:disk.app_folder` и `cloud_api:disk.info`. Без него не работает
-загрузка файлов на странице `/files`.
+   ```env
+   FLASK_APP=yacut
+   SECRET_KEY=your_secret_key
+   DATABASE_URI=sqlite:///db.sqlite3
+   DISK_TOKEN=your_yandex_disk_oauth_token
+   ```
 
-Создать базу данных и применить миграции:
+   | Переменная | Назначение |
+   | --- | --- |
+   | `FLASK_APP` | приложение для Flask CLI |
+   | `SECRET_KEY` | ключ для подписи сессий и CSRF-токенов |
+   | `DATABASE_URI` | строка подключения к БД (ключ `SQLALCHEMY_DATABASE_URI`) |
+   | `DISK_TOKEN` | OAuth-токен Яндекс Диска с правами `cloud_api:disk.app_folder` и `cloud_api:disk.info` |
 
-```
-flask db upgrade
-```
+   `DISK_TOKEN` нужен для загрузки файлов на странице `/files`:
+   без него файлы на Диск не загрузятся.
 
-Запустить проект:
+5. Применить миграции:
 
-```
-flask run
-```
+   ```bash
+   flask db upgrade
+   ```
+
+6. Запустить проект:
+
+   ```bash
+   flask run
+   ```
 
 После запуска доступны:
 
 - главная страница — http://127.0.0.1:5000/
 - загрузка файлов — http://127.0.0.1:5000/files
-- API — `POST /api/id/` и `GET /api/id/<short_id>/` (см. `openapi.yml`)
+- API — http://127.0.0.1:5000/api/id/
+
+## Тесты и линтер
+
+```bash
+pytest
+flake8
+```
+
+## Автор
+
+[SDyakova](https://github.com/Sdyakova)
