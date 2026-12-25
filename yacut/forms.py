@@ -5,7 +5,7 @@ from wtforms.validators import (
     DataRequired, Length, Optional, Regexp, URL,
 )
 
-from yacut.constants import SHORT_ID_MAX_LENGTH
+from yacut.constants import CUSTOM_ID_PATTERN, SHORT_ID_MAX_LENGTH
 
 
 class URLMapForm(FlaskForm):
@@ -28,7 +28,7 @@ class URLMapForm(FlaskForm):
                 ),
             ),
             Regexp(
-                r'^[a-zA-Z0-9]+$',
+                CUSTOM_ID_PATTERN,
                 message='Допустимы только латинские буквы и цифры',
             ),
         ],

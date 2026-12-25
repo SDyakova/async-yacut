@@ -1,12 +1,9 @@
-from flask import abort, flash, redirect, render_template, url_for
+from flask import flash, redirect, render_template
 
 from yacut import app
-from yacut.constants import MESSAGE_CUSTOM_ID_EXISTS
+from yacut.exceptions import URLMapError
 from yacut.forms import FilesForm, URLMapForm
 from yacut.models import URLMap
-from yacut.services import (
-    create_url_map, get_unique_short_id, short_id_is_taken,
-)
 from yacut.yandex_disk import upload_files_to_disk
 
 
@@ -14,20 +11,16 @@ from yacut.yandex_disk import upload_files_to_disk
 def index_view():
     form = URLMapForm()
     if form.validate_on_submit():
-        custom_id = form.custom_id.data
-        if custom_id:
-            if short_id_is_taken(custom_id):
-                flash(MESSAGE_CUSTOM_ID_EXISTS)
-                return render_template('index.html', form=form)
-            short_id = custom_id
-        else:
-            short_id = get_unique_short_id()
-        url_map = create_url_map(form.original_link.data, short_id)
-        short_link = url_for(
-            'redirect_view', short_id=url_map.short, _external=True,
-        )
+        try:
+            url_map = URLMap.create(
+                original=form.original_link.data,
+                custom_id=form.custom_id.data,
+            )
+        except URLMapError as error:
+            flash(error.message)
+            return render_template('index.html', form=form)
         return render_template(
-            'index.html', form=form, short_link=short_link,
+            'index.html', form=form, short_link=url_map.get_short_link(),
         )
     return render_template('index.html', form=form)
 
@@ -38,13 +31,16 @@ async def files_view():
     if form.validate_on_submit():
         download_links = await upload_files_to_disk(form.files.data)
         created_files = []
-        for file, download_link in zip(form.files.data, download_links):
-            short_id = get_unique_short_id()
-            create_url_map(download_link, short_id)
-            created_files.append((
-                file.filename,
-                url_for('redirect_view', short_id=short_id, _external=True),
-            ))
+        try:
+            for file, download_link in zip(form.files.data, download_links):
+                url_map = URLMap.create(download_link)
+                created_files.append((
+                    file.filename,
+                    url_map.get_short_link(),
+                ))
+        except URLMapError as error:
+            flash(error.message)
+            return render_template('files.html', form=form)
         return render_template(
             'files.html', form=form, files=created_files,
         )
@@ -53,7 +49,5 @@ async def files_view():
 
 @app.route('/<short_id>')
 def redirect_view(short_id):
-    url_map = URLMap.query.filter_by(short=short_id).first()
-    if url_map is None:
-        abort(404)
+    url_map = URLMap.get_or_404(short_id)
     return redirect(url_map.original)
